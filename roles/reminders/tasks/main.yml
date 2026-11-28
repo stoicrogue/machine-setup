@@ -6,6 +6,7 @@
       - "Fingerprint: omarchy setup security fingerprint"
       - "Dictation: omarchy install dictation voxtype, then log out and back in"
       - "Steam: omarchy install gaming steam (enables multilib and picks GPU drivers)"
+      - "Tailscale: sudo tailscale up --operator=$USER, sign in, then re-run the playbook to share Comfy Studio at http://<hostname>:8189 on the tailnet"
       - "Open KeePassXC and point it at your database"
       - "ComfyUI models: save a Civitai API key to ~/.config/civitai/token (chmod 600), then download checkpoints to ~/ComfyUI/models/checkpoints and LoRAs to ~/ComfyUI/models/loras"
 

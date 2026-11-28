@@ -1,0 +1,41 @@
+- name: Install Tailscale
+  community.general.pacman:
+    name: tailscale
+    state: present
+  become: true
+
+- name: Enable and start tailscaled
+  ansible.builtin.systemd_service:
+    name: tailscaled.service
+    enabled: true
+    state: started
+  become: true
+
+- name: Check whether this machine is signed in to Tailscale
+  ansible.builtin.command: tailscale status --json
+  register: tailscale_status
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Remember whether Tailscale is signed in
+  ansible.builtin.set_fact:
+    tailscale_signed_in: "{{ tailscale_status.rc == 0 and (tailscale_status.stdout | from_json).BackendState == 'Running' }}"
+
+- name: Share Comfy Studio on the tailnet
+  when: tailscale_serve_studio and tailscale_signed_in | bool
+  block:
+    - name: Read the current tailscale serve config
+      ansible.builtin.command: tailscale serve status --json
+      register: tailscale_serve
+      changed_when: false
+      check_mode: false
+      become: true
+
+    - name: Forward the tailnet's Studio port to Comfy Studio
+      ansible.builtin.command: >-
+        tailscale serve --bg --http {{ tailscale_studio_port }}
+        http://127.0.0.1:{{ tailscale_studio_port }}
+      when: (tailscale_serve.stdout | default('{}', true) | from_json).TCP | default({}) is not contains(tailscale_studio_port | string)
+      become: true
+      changed_when: true

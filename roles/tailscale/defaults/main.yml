@@ -1,0 +1,5 @@
+# Tailscale: a private network of your own devices. Signing in is manual (see reminders).
+# Once signed in, Comfy Studio is shared to the tailnet only, at http://<hostname>:<port>.
+# It still listens on 127.0.0.1; `tailscale serve` forwards to it.
+tailscale_serve_studio: true
+tailscale_studio_port: "{{ comfy_studio_port | default(8189) }}"

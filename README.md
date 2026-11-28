@@ -38,6 +38,7 @@ things: it never removes or downgrades.
 | comfy_studio | Installs Comfy Studio, a small web UI for ComfyUI at http://127.0.0.1:8189, from `~/Projects/comfy-studio` (set `comfy_studio_repo` to clone it). Adds a user service and an app launcher entry; skipped if there is no checkout |
 | services | Enables the user services in `roles/services/defaults/main.yml` |
 | power | Adds a logind drop-in so closing the lid on AC power doesn't suspend (it still does on battery) |
+| tailscale | Installs Tailscale and starts `tailscaled`. Once you've signed in, shares Comfy Studio on the tailnet only (`tailscale serve`, http://<hostname>:8189), so your phone can reach it; Studio itself still listens on 127.0.0.1 |
 | nas | Adds an NFS automount at `~/nas` to fstab |
 | reminders | Prints the manual steps below |
 
