@@ -40,7 +40,7 @@ things: it never removes or downgrades.
 | power | Adds a logind drop-in so closing the lid on AC power doesn't suspend (it still does on battery) |
 | llm | Installs llama.cpp with the Vulkan backend, downloads Qwen3.6-35B-A3B (~22 GB, checksum-pinned) to `~/LLM/models`, and runs it as the `llama-server` user service at http://127.0.0.1:8080/v1 with a 64K context. The model unloads after 5 idle minutes so it doesn't hold memory ComfyUI needs. Also installs Hermes Agent (`~/.hermes`) and points it at that server. `--tags llm` runs just this; `--tags hermes` runs just the Hermes part, without sudo |
 | tailscale | Installs Tailscale and starts `tailscaled`. Once you've signed in, shares Comfy Studio on the tailnet only (`tailscale serve`, http://<hostname>:8189), so your phone can reach it; Studio itself still listens on 127.0.0.1 |
-| nas | Adds an NFS automount at `~/nas` to fstab |
+| nas | Adds an NFS automount at `~/nas` to fstab. `--tags nas` runs just this |
 | homelab_dns | Adds a systemd-resolved drop-in that sends one local domain's lookups to your own DNS server only (`homelab_dns_server`, `homelab_domain` in `vars/local.yml`), so local names don't fail when resolved switches to the router. `--tags dns` runs just this |
 | reminders | Prints the manual steps below |
 

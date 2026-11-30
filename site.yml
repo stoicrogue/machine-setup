@@ -25,7 +25,8 @@
       tags: llm
     # After comfy_studio: shares it on the tailnet once you've signed in.
     - tailscale
-    - nas
+    - role: nas
+      tags: nas
     - role: homelab_dns
       tags: dns
     - reminders
