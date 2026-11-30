@@ -7,3 +7,7 @@ dotfiles_repo: ""   # e.g. https://github.com/<you>/dotfiles.git
 # NFS share automounted at ~/nas. Leave nas_server empty to skip.
 nas_server: ""      # e.g. 192.168.1.10
 nas_export: ""      # e.g. /mnt/pool/media
+
+# DNS server for a local domain (e.g. a Pi-hole). Leave homelab_dns_server empty to skip.
+homelab_dns_server: ""   # e.g. 192.168.1.10
+homelab_domain: ""       # e.g. home.lan

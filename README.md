@@ -40,6 +40,7 @@ things: it never removes or downgrades.
 | power | Adds a logind drop-in so closing the lid on AC power doesn't suspend (it still does on battery) |
 | tailscale | Installs Tailscale and starts `tailscaled`. Once you've signed in, shares Comfy Studio on the tailnet only (`tailscale serve`, http://<hostname>:8189), so your phone can reach it; Studio itself still listens on 127.0.0.1 |
 | nas | Adds an NFS automount at `~/nas` to fstab |
+| homelab_dns | Adds a systemd-resolved drop-in that sends one local domain's lookups to your own DNS server only (`homelab_dns_server`, `homelab_domain` in `vars/local.yml`), so local names don't fail when resolved switches to the router. `--tags dns` runs just this |
 | reminders | Prints the manual steps below |
 
 ## Not automated, on purpose

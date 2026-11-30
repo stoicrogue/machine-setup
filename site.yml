@@ -6,6 +6,7 @@
         that: ansible_facts.user_id != 'root'
         fail_msg: "Run as your own user, without sudo. --ask-become-pass handles the root steps."
     - name: Load local settings
+      tags: always
       ansible.builtin.include_vars: "{{ item }}"
       with_first_found:
         - files: [local.yml]
@@ -23,4 +24,6 @@
     # After comfy_studio: shares it on the tailnet once you've signed in.
     - tailscale
     - nas
+    - role: homelab_dns
+      tags: dns
     - reminders

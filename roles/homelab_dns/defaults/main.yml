@@ -1,0 +1,6 @@
+# Send one local domain's lookups to the LAN's own DNS server (e.g. a Pi-hole) only.
+# The router's DHCP hands out that server and the router itself, and systemd-resolved
+# treats them as interchangeable: once it switches to the router, local names stop
+# resolving. Leave homelab_dns_server empty to skip.
+homelab_dns_server: ""   # e.g. 192.168.1.10
+homelab_domain: ""       # e.g. home.lan

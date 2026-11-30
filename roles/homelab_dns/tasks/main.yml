@@ -1,0 +1,25 @@
+- name: Route the homelab domain to its DNS server
+  when: homelab_dns_server | length > 0 and homelab_domain | length > 0
+  block:
+    - name: Create the systemd-resolved drop-in directory
+      ansible.builtin.file:
+        path: /etc/systemd/resolved.conf.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      become: true
+
+    - name: Send homelab lookups to the homelab DNS server
+      ansible.builtin.copy:
+        dest: /etc/systemd/resolved.conf.d/homelab.conf
+        content: |
+          # Managed by machine-setup (homelab_dns role).
+          [Resolve]
+          DNS={{ homelab_dns_server }}
+          Domains=~{{ homelab_domain }}
+        owner: root
+        group: root
+        mode: "0644"
+      become: true
+      notify: Restart systemd-resolved

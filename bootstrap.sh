@@ -11,10 +11,15 @@ if [[ ! -f vars/local.yml ]]; then
   read -rp "NAS server address (blank to skip): " nas_server
   nas_export=""
   [[ -n $nas_server ]] && read -rp "NAS export path: " nas_export
+  read -rp "Homelab DNS server, e.g. a Pi-hole (blank to skip): " homelab_dns_server
+  homelab_domain=""
+  [[ -n $homelab_dns_server ]] && read -rp "Homelab domain it answers for: " homelab_domain
   cat > vars/local.yml <<VARS
 dotfiles_repo: "$dotfiles_repo"
 nas_server: "$nas_server"
 nas_export: "$nas_export"
+homelab_dns_server: "$homelab_dns_server"
+homelab_domain: "$homelab_domain"
 VARS
 fi
 
