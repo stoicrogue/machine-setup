@@ -1,0 +1,23 @@
+# {{ ansible_managed }}
+[Unit]
+Description=llama.cpp server for {{ llm_model_alias }} (http://127.0.0.1:{{ llm_port }})
+# A load that fails on the GPU must not retry in a tight loop: each attempt can
+# hang the GPU. Give up after 3 failures in 10 minutes.
+StartLimitIntervalSec=600
+StartLimitBurst=3
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/llama-server \
+  --model {{ llm_models_dir }}/{{ llm_model_file }} \
+  --alias {{ llm_model_alias }} \
+  --host 127.0.0.1 --port {{ llm_port }} \
+  --ctx-size {{ llm_context }} --parallel 1 \
+  --jinja \
+  --sleep-idle-seconds {{ llm_idle_unload_seconds }} \
+  {{ (llm_server_args + llm_server_extra_args) | join(' ') }}
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=default.target

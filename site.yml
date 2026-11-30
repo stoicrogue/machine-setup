@@ -21,6 +21,8 @@
     - tools
     - services
     - power
+    - role: llm
+      tags: llm
     # After comfy_studio: shares it on the tailnet once you've signed in.
     - tailscale
     - nas

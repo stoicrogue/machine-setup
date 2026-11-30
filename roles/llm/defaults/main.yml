@@ -1,0 +1,43 @@
+# Local LLM: llama.cpp's llama-server on the Radeon 890M (Vulkan), plus Hermes Agent.
+# Vulkan rather than ROCm: ROCm keeps a CPU core busy whenever it has touched the
+# GPU, which an always-available server would turn into constant heat.
+llm_packages:
+  - llama-cpp
+  - ggml-vulkan
+
+llm_models_dir: "{{ ansible_facts.user_dir }}/LLM/models"
+
+# Unsloth's GGUF of Qwen3.6-35B-A3B (MoE, ~3B active per token). Pinned by sha256.
+llm_model_repo: unsloth/Qwen3.6-35B-A3B-GGUF
+llm_model_file: Qwen3.6-35B-A3B-UD-Q4_K_M.gguf
+llm_model_sha256: ac0e2c1189e055faa36eff361580e79c5bd6f8e76bffb4ce547f167d53e31a61
+# The name clients use for the model. No dots: `hermes config set` reads dots as nesting.
+llm_model_alias: qwen36-35b-a3b
+
+# 8080 is where Hermes looks for a running llama-server by default.
+llm_port: 8080
+# Hermes refuses models with less than 64K of context.
+llm_context: 65536
+# Unload the model after this long without requests, so it doesn't hold ~22 GB
+# while ComfyUI needs the same memory. The next request reloads it (~15 s).
+llm_idle_unload_seconds: 300
+llm_server_args:
+  # Without this, Vulkan keeps the weights that stay on the CPU in pinned host
+  # buffers, which come out of the same GTT pool as the GPU's own memory. The
+  # pool runs out, the kernel refuses command submissions ("Not enough memory
+  # for command submission"), the GPU is lost and Hyprland can go down with it.
+  - --no-host
+  # llama.cpp sizes the GPU share automatically (--fit). Leave 4 GB of GTT for
+  # the desktop and browsers; the 1 GB default is less than they use.
+  - --fit-target 4096
+  # Qwen's recommended sampling for thinking mode.
+  - --temp 0.6
+  - --top-p 0.95
+  - --top-k 20
+  - --min-p 0
+# Anything machine-specific, e.g. ["--n-cpu-moe 20"]. Set it in vars/local.yml.
+llm_server_extra_args: []
+
+# Hermes Agent (Nous Research), installed by its own installer into ~/.hermes.
+hermes_install: true
+hermes_installer_url: https://hermes-agent.nousresearch.com/install.sh

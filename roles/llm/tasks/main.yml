@@ -1,0 +1,73 @@
+# Local LLM server (llama.cpp, Vulkan) and Hermes Agent pointed at it.
+# `--tags hermes` runs only the Hermes part, which needs no sudo.
+- name: Install llama.cpp with the Vulkan backend
+  community.general.pacman:
+    name: "{{ llm_packages }}"
+    state: present
+  become: true
+
+- name: Create the models directory
+  ansible.builtin.file:
+    path: "{{ llm_models_dir }}"
+    state: directory
+    mode: "0755"
+
+# ~22 GB. tmp_dest keeps the partial download on disk, not in /tmp (tmpfs).
+- name: Download the model
+  ansible.builtin.get_url:
+    url: "https://huggingface.co/{{ llm_model_repo }}/resolve/main/{{ llm_model_file }}"
+    dest: "{{ llm_models_dir }}/{{ llm_model_file }}"
+    checksum: "sha256:{{ llm_model_sha256 }}"
+    tmp_dest: "{{ llm_models_dir }}"
+    timeout: 60
+    mode: "0644"
+
+- name: Install the llama-server user service
+  ansible.builtin.template:
+    src: llama-server.service.j2
+    dest: "{{ ansible_facts.user_dir }}/.config/systemd/user/llama-server.service"
+    mode: "0644"
+  notify: Restart llama-server
+
+- name: Enable and start llama-server
+  ansible.builtin.systemd_service:
+    name: llama-server.service
+    scope: user
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Install and configure Hermes Agent
+  when: hermes_install
+  tags: hermes
+  block:
+    - name: Install Hermes Agent
+      ansible.builtin.shell:
+        cmd: set -o pipefail && curl -fsSL {{ hermes_installer_url | quote }} | bash -s -- --non-interactive
+        executable: /bin/bash
+        creates: "{{ ansible_facts.user_dir }}/.local/bin/hermes"
+
+    - name: Read Hermes's model settings
+      ansible.builtin.command: "{{ ansible_facts.user_dir }}/.local/bin/hermes config get {{ item.key }}"
+      loop: "{{ hermes_model_settings | dict2items }}"
+      register: hermes_current
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Point Hermes at llama-server
+      ansible.builtin.command: >-
+        {{ ansible_facts.user_dir }}/.local/bin/hermes config set {{ item.item.key }} {{ item.item.value | string | quote }}
+      loop: "{{ hermes_current.results }}"
+      loop_control:
+        label: "{{ item.item.key }}"
+      when: (item.stdout | trim) != (item.item.value | string)
+  vars:
+    hermes_model_settings:
+      model.provider: custom
+      model.base_url: "http://127.0.0.1:{{ llm_port }}/v1"
+      model.default: "{{ llm_model_alias }}"
+      model.context_length: "{{ llm_context }}"
+      # Otherwise Hermes borrows the Claude Code and Codex logins, and their
+      # single-use refresh tokens can log the other program out.
+      auth.adopt_external_logins: "false"
