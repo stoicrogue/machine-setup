@@ -1,0 +1,22 @@
+# {{ ansible_managed }}
+[Unit]
+Description=llama.cpp vision server for {{ llm_vision_alias }} (http://127.0.0.1:{{ llm_vision_port }})
+StartLimitIntervalSec=600
+StartLimitBurst=3
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/llama-server \
+  --model {{ llm_models_dir }}/{{ llm_vision_model_file }} \
+  --mmproj {{ llm_models_dir }}/{{ llm_vision_mmproj_dest }} \
+  --alias {{ llm_vision_alias }} \
+  --host 127.0.0.1 --port {{ llm_vision_port }} \
+  --ctx-size {{ llm_vision_context }} --parallel 1 \
+  --jinja \
+  --sleep-idle-seconds {{ llm_vision_idle_unload_seconds }} \
+  {{ llm_vision_server_args | join(' ') }}
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=default.target

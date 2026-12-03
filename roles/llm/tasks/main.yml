@@ -37,6 +37,52 @@
     state: started
     daemon_reload: true
 
+- name: Set up the vision model server
+  when: llm_vision_enabled
+  block:
+    # ~17 GB plus the 1.2 GB image projector.
+    - name: Download the vision model and its image projector
+      ansible.builtin.get_url:
+        url: "https://huggingface.co/{{ llm_vision_repo }}/resolve/main/{{ item.file }}"
+        dest: "{{ llm_models_dir }}/{{ item.dest }}"
+        checksum: "sha256:{{ item.sha256 }}"
+        tmp_dest: "{{ llm_models_dir }}"
+        timeout: 60
+        mode: "0644"
+      loop:
+        - { file: "{{ llm_vision_model_file }}", dest: "{{ llm_vision_model_file }}", sha256: "{{ llm_vision_model_sha256 }}" }
+        - { file: "{{ llm_vision_mmproj_file }}", dest: "{{ llm_vision_mmproj_dest }}", sha256: "{{ llm_vision_mmproj_sha256 }}" }
+      loop_control:
+        label: "{{ item.dest }}"
+
+    - name: Install the llama-vision user service
+      ansible.builtin.template:
+        src: llama-vision.service.j2
+        dest: "{{ ansible_facts.user_dir }}/.config/systemd/user/llama-vision.service"
+        mode: "0644"
+      notify: Restart llama-vision
+
+    - name: Enable and start llama-vision
+      ansible.builtin.systemd_service:
+        name: llama-vision.service
+        scope: user
+        enabled: true
+        state: started
+        daemon_reload: true
+
+# Omarchy builds the kernel command line from /etc/limine-entry-tool.d/*.conf.
+- name: Raise the GPU memory (GTT) cap so both models fit
+  ansible.builtin.copy:
+    dest: /etc/limine-entry-tool.d/llm-gtt.conf
+    content: |
+      # Managed by machine-setup (roles/llm, llm_gtt_pages_limit).
+      # GPU memory cap for the local LLMs.
+      KERNEL_CMDLINE[default]+=" ttm.pages_limit={{ llm_gtt_pages_limit }}"
+    mode: "0644"
+  become: true
+  when: llm_gtt_pages_limit | int > 0
+  notify: Rebuild the boot entry
+
 - name: Install and configure Hermes Agent
   when: hermes_install
   tags: hermes
@@ -49,7 +95,7 @@
 
     - name: Read Hermes's model settings
       ansible.builtin.command: "{{ ansible_facts.user_dir }}/.local/bin/hermes config get {{ item.key }}"
-      loop: "{{ hermes_model_settings | dict2items }}"
+      loop: "{{ (hermes_model_settings | combine(hermes_vision_settings if llm_vision_enabled else {})) | dict2items }}"
       register: hermes_current
       changed_when: false
       failed_when: false
@@ -71,3 +117,14 @@
       # Otherwise Hermes borrows the Claude Code and Codex logins, and their
       # single-use refresh tokens can log the other program out.
       auth.adopt_external_logins: "false"
+    # Image analysis (vision_analyze, browser screenshots) goes to the vision server.
+    hermes_vision_settings:
+      # A base_url with no provider and no api_key is silently ignored (auto-detect
+      # then picks the main model, which can't see images). llamacpp + base_url works.
+      auxiliary.vision.provider: llamacpp
+      auxiliary.vision.base_url: "http://127.0.0.1:{{ llm_vision_port }}/v1"
+      auxiliary.vision.model: "{{ llm_vision_alias }}"
+      # Gemma otherwise thinks first: ~1,200 hidden tokens, ~70 s per image.
+      auxiliary.vision.reasoning_effort: none
+      # Allows for loading the model after it has unloaded itself.
+      auxiliary.vision.timeout: 180

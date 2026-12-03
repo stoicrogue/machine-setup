@@ -38,6 +38,40 @@ llm_server_args:
 # Anything machine-specific, e.g. ["--n-cpu-moe 20"]. Set it in vars/local.yml.
 llm_server_extra_args: []
 
+# Vision model for Hermes's image analysis (auxiliary.vision): Gemma 4 26B-A4B
+# with its image projector, on its own server so Qwen stays the main model.
+# Measured 2026-12-03: ~17.5 tok/s, read a text-heavy screen render word for word.
+llm_vision_enabled: true
+llm_vision_repo: unsloth/gemma-4-26B-A4B-it-GGUF
+llm_vision_model_file: gemma-4-26B-A4B-it-UD-Q4_K_XL.gguf
+llm_vision_model_sha256: ef728c8e0c337fd1067b947af006e38a9ef2419e56feced4fd29b4bf0636e30c
+llm_vision_mmproj_file: mmproj-F16.gguf
+# Saved under a model-specific name; the repo's own name is generic.
+llm_vision_mmproj_dest: mmproj-gemma-4-26B-A4B-it-F16.gguf
+llm_vision_mmproj_sha256: 418a6d8723067cd712235facbbc5cba6c8fbbd413fc1292d2aace5a027d5a42f
+llm_vision_alias: gemma4
+llm_vision_port: 8081
+# Image questions are short; 16K keeps the KV cache small (64K took ~27.6 GB in all).
+llm_vision_context: 16384
+# Unload soon after use: with both models loaded there's little GTT left for ComfyUI.
+llm_vision_idle_unload_seconds: 120
+llm_vision_server_args:
+  - --no-host
+  - --fit-target 4096
+  # Google's recommended sampling for Gemma 4.
+  - --temp 1.0
+  - --top-p 0.95
+  - --top-k 64
+  - --min-p 0
+
+# GPU memory (GTT) cap, in 4 KiB pages, set with the ttm.pages_limit kernel option.
+# The kernel default is half of RAM (~31 GiB on 64 GB), which fits one model.
+# 12058624 pages = 46 GiB: Qwen (~24 GB) and Gemma (~19 GB) both on the GPU,
+# leaving ~16 GiB of RAM for everything else. Takes effect after a reboot.
+# 0 = don't manage it (the playbook never removes the drop-in; delete
+# /etc/limine-entry-tool.d/llm-gtt.conf and run limine-update to undo).
+llm_gtt_pages_limit: 12058624
+
 # Hermes Agent (Nous Research), installed by its own installer into ~/.hermes.
 hermes_install: true
 hermes_installer_url: https://hermes-agent.nousresearch.com/install.sh
