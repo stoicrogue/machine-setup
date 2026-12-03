@@ -10,13 +10,15 @@ ExecStart=/usr/bin/llama-server \
   --model {{ llm_models_dir }}/{{ llm_vision_model_file }} \
   --mmproj {{ llm_models_dir }}/{{ llm_vision_mmproj_dest }} \
   --alias {{ llm_vision_alias }} \
-  --host 127.0.0.1 --port {{ llm_vision_port }} \
+  --host 127.0.0.1 --port {{ llm_vision_backend_port }} \
   --ctx-size {{ llm_vision_context }} --parallel 1 \
   --jinja \
   --sleep-idle-seconds {{ llm_vision_idle_unload_seconds }} \
   {{ llm_vision_server_args | join(' ') }}
+# Not started at boot: the first connection to port {{ llm_vision_port }} starts it through
+# llama-vision-proxy.socket. Ready (and so "started", which lets the proxy
+# connect) once the model has loaded and /health answers.
+ExecStartPost=/bin/sh -c 'until curl -sf http://127.0.0.1:{{ llm_vision_backend_port }}/health >/dev/null; do sleep 1; done'
+TimeoutStartSec=300
 Restart=on-failure
 RestartSec=30
-
-[Install]
-WantedBy=default.target

@@ -16,6 +16,8 @@ llm_model_alias: qwen36-35b-a3b
 
 # 8080 is where Hermes looks for a running llama-server by default.
 llm_port: 8080
+# llama-server itself listens here; a socket on llm_port starts it on demand.
+llm_backend_port: 18080
 # Hermes refuses models with less than 64K of context.
 llm_context: 65536
 # Unload the model after this long without requests, so it doesn't hold ~22 GB
@@ -51,6 +53,7 @@ llm_vision_mmproj_dest: mmproj-gemma-4-26B-A4B-it-F16.gguf
 llm_vision_mmproj_sha256: 418a6d8723067cd712235facbbc5cba6c8fbbd413fc1292d2aace5a027d5a42f
 llm_vision_alias: gemma4
 llm_vision_port: 8081
+llm_vision_backend_port: 18081
 # Image questions are short; 16K keeps the KV cache small (64K took ~27.6 GB in all).
 llm_vision_context: 16384
 # Unload soon after use: with both models loaded there's little GTT left for ComfyUI.
@@ -71,6 +74,12 @@ llm_vision_server_args:
 # 0 = don't manage it (the playbook never removes the drop-in; delete
 # /etc/limine-entry-tool.d/llm-gtt.conf and run limine-update to undo).
 llm_gtt_pages_limit: 12058624
+
+# Servers that start on their first request instead of at boot.
+llm_on_demand: >-
+  {{ [{'service': 'llama-server', 'port': llm_port, 'backend_port': llm_backend_port}]
+     + ([{'service': 'llama-vision', 'port': llm_vision_port, 'backend_port': llm_vision_backend_port}]
+        if llm_vision_enabled else []) }}
 
 # Hermes Agent (Nous Research), installed by its own installer into ~/.hermes.
 hermes_install: true

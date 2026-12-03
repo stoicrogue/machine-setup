@@ -27,15 +27,7 @@
     src: llama-server.service.j2
     dest: "{{ ansible_facts.user_dir }}/.config/systemd/user/llama-server.service"
     mode: "0644"
-  notify: Restart llama-server
-
-- name: Enable and start llama-server
-  ansible.builtin.systemd_service:
-    name: llama-server.service
-    scope: user
-    enabled: true
-    state: started
-    daemon_reload: true
+  notify: Stop llama-server
 
 - name: Set up the vision model server
   when: llm_vision_enabled
@@ -60,15 +52,45 @@
         src: llama-vision.service.j2
         dest: "{{ ansible_facts.user_dir }}/.config/systemd/user/llama-vision.service"
         mode: "0644"
-      notify: Restart llama-vision
+      notify: Stop llama-vision
 
-    - name: Enable and start llama-vision
-      ansible.builtin.systemd_service:
-        name: llama-vision.service
-        scope: user
-        enabled: true
-        state: started
-        daemon_reload: true
+# The servers start on their first request, not at boot: a socket holds each
+# public port and a proxy forwards to the server's internal port once it's up.
+- name: Install the on-demand sockets and proxies
+  ansible.builtin.template:
+    src: "llama-proxy.{{ item.1 }}.j2"
+    dest: "{{ ansible_facts.user_dir }}/.config/systemd/user/{{ item.0.service }}-proxy.{{ item.1 }}"
+    mode: "0644"
+  loop: "{{ llm_on_demand | product(['socket', 'service']) | list }}"
+  loop_control:
+    label: "{{ item.0.service }}-proxy.{{ item.1 }}"
+  vars:
+    srv: "{{ item.0 }}"
+
+- name: Don't start the servers at boot
+  ansible.builtin.systemd_service:
+    name: "{{ item.service }}.service"
+    scope: user
+    enabled: false
+    daemon_reload: true
+  loop: "{{ llm_on_demand }}"
+  loop_control:
+    label: "{{ item.service }}"
+
+# A server changed above still holds its public port until its Stop handler runs.
+- name: Stop changed servers before their sockets take the ports
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable and start the sockets
+  ansible.builtin.systemd_service:
+    name: "{{ item.service }}-proxy.socket"
+    scope: user
+    enabled: true
+    state: started
+    daemon_reload: true
+  loop: "{{ llm_on_demand }}"
+  loop_control:
+    label: "{{ item.service }}-proxy.socket"
 
 # Omarchy builds the kernel command line from /etc/limine-entry-tool.d/*.conf.
 - name: Raise the GPU memory (GTT) cap so both models fit

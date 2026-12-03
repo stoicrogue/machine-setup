@@ -1,0 +1,9 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Port {{ srv.port }} for {{ srv.service }} (starts it on the first connection)
+
+[Socket]
+ListenStream=127.0.0.1:{{ srv.port }}
+
+[Install]
+WantedBy=sockets.target

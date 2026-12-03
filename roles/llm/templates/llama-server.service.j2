@@ -11,13 +11,15 @@ Type=simple
 ExecStart=/usr/bin/llama-server \
   --model {{ llm_models_dir }}/{{ llm_model_file }} \
   --alias {{ llm_model_alias }} \
-  --host 127.0.0.1 --port {{ llm_port }} \
+  --host 127.0.0.1 --port {{ llm_backend_port }} \
   --ctx-size {{ llm_context }} --parallel 1 \
   --jinja \
   --sleep-idle-seconds {{ llm_idle_unload_seconds }} \
   {{ (llm_server_args + llm_server_extra_args) | join(' ') }}
+# Not started at boot: the first connection to port {{ llm_port }} starts it through
+# llama-server-proxy.socket. Ready (and so "started", which lets the proxy
+# connect) once the model has loaded and /health answers.
+ExecStartPost=/bin/sh -c 'until curl -sf http://127.0.0.1:{{ llm_backend_port }}/health >/dev/null; do sleep 1; done'
+TimeoutStartSec=300
 Restart=on-failure
 RestartSec=30
-
-[Install]
-WantedBy=default.target

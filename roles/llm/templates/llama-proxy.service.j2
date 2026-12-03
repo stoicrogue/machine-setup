@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Forward port {{ srv.port }} to {{ srv.service }} on {{ srv.backend_port }}
+Requires={{ srv.service }}.service
+After={{ srv.service }}.service
+# Stop with the server, so a restarted server gets a fresh proxy.
+BindsTo={{ srv.service }}.service
+
+[Service]
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd 127.0.0.1:{{ srv.backend_port }}
