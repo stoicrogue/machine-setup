@@ -84,3 +84,5 @@ llm_on_demand: >-
 # Hermes Agent (Nous Research), installed by its own installer into ~/.hermes.
 hermes_install: true
 hermes_installer_url: https://hermes-agent.nousresearch.com/install.sh
+# Hermes Desktop, the Electron app ("Hermes" in the app launcher), built locally.
+hermes_desktop: true

@@ -115,6 +115,16 @@
         executable: /bin/bash
         creates: "{{ ansible_facts.user_dir }}/.local/bin/hermes"
 
+    # No prebuilt Linux release yet, so build the Electron app from the installed
+    # source. Hermes fetches pnpm itself and adds the "Hermes" launcher entry.
+    # A few minutes; `hermes update` keeps it current afterwards.
+    - name: Build Hermes Desktop
+      ansible.builtin.command:
+        cmd: "{{ ansible_facts.user_dir }}/.local/bin/hermes desktop --build-only"
+        chdir: "{{ ansible_facts.user_dir }}"
+        creates: "{{ ansible_facts.user_dir }}/.hermes/hermes-agent/apps/desktop/release/linux-unpacked/Hermes"
+      when: hermes_desktop
+
     - name: Read Hermes's model settings
       ansible.builtin.command: "{{ ansible_facts.user_dir }}/.local/bin/hermes config get {{ item.key }}"
       loop: "{{ (hermes_model_settings | combine(hermes_vision_settings if llm_vision_enabled else {})) | dict2items }}"
