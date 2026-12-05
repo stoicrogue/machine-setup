@@ -2,6 +2,7 @@
 packages:
   # Apps
   - brave-bin
+  - google-chrome
   - ghostty
   - handbrake
   - keepassxc
