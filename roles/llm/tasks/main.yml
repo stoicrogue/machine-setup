@@ -67,12 +67,15 @@
   vars:
     srv: "{{ item.0 }}"
 
+# The servers used to have WantedBy=default.target; their units have no
+# [Install] section now (they're static), so on a machine set up before that,
+# only the old boot link is left to remove. `systemd_service: enabled: false`
+# can't do this idempotently: Ansible counts a static unit as enabled and
+# "disables" it again on every run. The socket task below reloads systemd.
 - name: Don't start the servers at boot
-  ansible.builtin.systemd_service:
-    name: "{{ item.service }}.service"
-    scope: user
-    enabled: false
-    daemon_reload: true
+  ansible.builtin.file:
+    path: "{{ ansible_facts.user_dir }}/.config/systemd/user/default.target.wants/{{ item.service }}.service"
+    state: absent
   loop: "{{ llm_on_demand }}"
   loop_control:
     label: "{{ item.service }}"
